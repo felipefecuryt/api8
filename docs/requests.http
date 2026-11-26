@@ -1,0 +1,183 @@
+### Requisicoes prontas para VS Code (extensao REST Client) ou IntelliJ HTTP Client.
+### Clique em "Send Request" acima de cada bloco, de cima para baixo.
+###
+### Para testar o deploy, troque a variavel @baseUrl pela URL publica.
+
+@baseUrl = http://localhost:3000
+# @baseUrl = https://SUA-API.onrender.com
+
+@emailComum = ana@exemplo.com
+@senhaComum = senhaforte123
+@emailAdmin = admin@exemplo.com
+@senhaAdmin = admin12345
+
+### -------------------------------------------------------------------------
+### 1. Fluxo de sucesso
+### -------------------------------------------------------------------------
+
+### Health check
+GET {{baseUrl}}/health
+
+### Cadastro de usuario comum -> 201 (409 se rodar duas vezes)
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "nome": "Ana Souza",
+  "email": "{{emailComum}}",
+  "senha": "{{senhaComum}}"
+}
+
+### Login do usuario comum -> 200 (guarda o token na variavel)
+# @name loginComum
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "{{emailComum}}",
+  "senha": "{{senhaComum}}"
+}
+
+@token = {{loginComum.response.body.data.token}}
+
+### Rota protegida com token -> 200
+GET {{baseUrl}}/perfil
+Authorization: Bearer {{token}}
+
+### Login do administrador -> 200
+# @name loginAdmin
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "{{emailAdmin}}",
+  "senha": "{{senhaAdmin}}"
+}
+
+@tokenAdmin = {{loginAdmin.response.body.data.token}}
+
+### -------------------------------------------------------------------------
+### 2. Paginacao, filtros e ordenacao (leitura publica)
+### -------------------------------------------------------------------------
+
+### Pagina 2 com 5 itens
+GET {{baseUrl}}/produtos?page=2&limit=5
+
+### limit acima do teto e reduzido a 100
+GET {{baseUrl}}/produtos?limit=9999999
+
+### Filtros combinados + intervalo de preco + ordenacao
+GET {{baseUrl}}/produtos?categoria=eletronicos&ativo=true&minPrice=100&maxPrice=500&sort=preco&order=desc
+
+### Opcoes de filtro e ordenacao
+GET {{baseUrl}}/produtos/meta/opcoes
+
+### -------------------------------------------------------------------------
+### 3. CRUD de produtos (escrita exige perfil admin)
+### -------------------------------------------------------------------------
+
+### Admin cria produto -> 201
+# @name criarProduto
+POST {{baseUrl}}/produtos
+Content-Type: application/json
+Authorization: Bearer {{tokenAdmin}}
+
+{
+  "nome": "Teclado Mecanico",
+  "categoria": "eletronicos",
+  "preco": 349.9,
+  "estoque": 25,
+  "avaliacao": 4.5
+}
+
+@produtoId = {{criarProduto.response.body.data.id}}
+
+### Leitura publica do produto criado -> 200
+GET {{baseUrl}}/produtos/{{produtoId}}
+
+### Admin atualiza o produto -> 200
+PUT {{baseUrl}}/produtos/{{produtoId}}
+Content-Type: application/json
+Authorization: Bearer {{tokenAdmin}}
+
+{
+  "preco": 299.9,
+  "estoque": 10
+}
+
+### Admin remove o produto -> 200
+DELETE {{baseUrl}}/produtos/{{produtoId}}
+Authorization: Bearer {{tokenAdmin}}
+
+### Produto removido deixa de existir -> 404
+GET {{baseUrl}}/produtos/{{produtoId}}
+
+### Admin lista usuarios -> 200 (sem hash de senha)
+GET {{baseUrl}}/usuarios
+Authorization: Bearer {{tokenAdmin}}
+
+### -------------------------------------------------------------------------
+### 4. Erros esperados
+### -------------------------------------------------------------------------
+
+### 401 - rota protegida sem token
+GET {{baseUrl}}/perfil
+
+### 401 - token adulterado
+GET {{baseUrl}}/perfil
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOjF9.assinatura-invalida
+
+### 401 - credenciais incorretas
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+  "email": "{{emailComum}}",
+  "senha": "senha-errada-123"
+}
+
+### 403 - perfil comum tentando criar produto
+POST {{baseUrl}}/produtos
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nome": "Produto Proibido",
+  "categoria": "eletronicos",
+  "preco": 10
+}
+
+### 400 - dados invalidos no cadastro
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "nome": "Jo",
+  "email": "invalido",
+  "senha": "123"
+}
+
+### 400 - parametro de query desconhecido
+GET {{baseUrl}}/produtos?pagina=2
+
+### 400 - JSON malformado
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{"email":"a@a.com",}
+
+### 404 - recurso inexistente
+GET {{baseUrl}}/produtos/999999
+
+### 404 - rota inexistente
+GET {{baseUrl}}/rota-que-nao-existe
+
+### 409 - e-mail duplicado
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+  "nome": "Ana Souza",
+  "email": "{{emailComum}}",
+  "senha": "{{senhaComum}}"
+}

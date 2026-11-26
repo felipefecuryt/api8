@@ -1,0 +1,25 @@
+# Blueprint do Render. Com este arquivo no repositorio, o deploy e feito por
+# "New > Blueprint" apontando para o repo, sem configurar nada na interface.
+services:
+  - type: web
+    name: api-rest-final
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # generateValue: true faz o Render gerar um segredo aleatorio e guarda-lo
+      # na plataforma - o valor nunca passa pelo repositorio.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1h
+      - key: BCRYPT_ROUNDS
+        value: "10"
+      - key: ADMIN_EMAIL
+        sync: false   # definido manualmente no painel
+      - key: ADMIN_PASSWORD
+        sync: false   # definido manualmente no painel

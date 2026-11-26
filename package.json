@@ -1,0 +1,28 @@
+{
+  "name": "api-rest-final",
+  "version": "1.0.0",
+  "description": "Projeto final: API REST com CRUD, tratamento global de excecoes, paginacao com filtros e metadados, autenticacao JWT, RBAC e documentacao OpenAPI",
+  "main": "src/server.js",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js",
+    "evidencias": "node docs/gerar-evidencias.mjs",
+    "colecao": "node docs/gerar-colecao.mjs"
+  },
+  "keywords": ["api", "rest", "jwt", "rbac", "paginacao", "swagger", "openapi"],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-ui-express": "^5.0.1",
+    "winston": "^3.17.0",
+    "zod": "^3.24.1"
+  }
+}
